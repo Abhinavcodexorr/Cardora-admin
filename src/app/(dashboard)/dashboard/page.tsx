@@ -117,7 +117,7 @@ export default async function DashboardPage() {
         <RecentActivity items={stats.activity} />
       </div>
 
-      <CustomersPanel customers={customers} />
+      <CustomersPanel />
     </div>
   );
 }

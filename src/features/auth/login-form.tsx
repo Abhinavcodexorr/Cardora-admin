@@ -1,25 +1,57 @@
 "use client";
 
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Field, inputCls } from "@/components/ui/field";
 
-/** Static preview: no authentication happens; "Sign in" simply opens the dashboard. */
 export function LoginForm() {
+  const router = useRouter();
   const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      const res = await fetch("/api/session/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: form.get("email"),
+          password: form.get("password"),
+        }),
+      });
+      const body = await res.json();
+      if (!body.success) {
+        setError(body.errors?.[0]?.message ?? body.message ?? "Could not sign in.");
+        return;
+      }
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Cannot reach the server. Check your connection.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <form className="mt-8 space-y-5" onSubmit={(e) => e.preventDefault()}>
+    <form className="mt-8 space-y-5" onSubmit={submit}>
       <Field label="Work email">
         {(id) => (
           <div className="relative">
             <Mail className="text-muted absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <input
               id={id}
+              name="email"
               type="email"
+              required
               autoComplete="username"
-              defaultValue="john.doe@cardora.ca"
               className={`${inputCls} h-11 pl-9`}
             />
           </div>
@@ -31,9 +63,10 @@ export function LoginForm() {
             <Lock className="text-muted absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <input
               id={id}
+              name="password"
               type={show ? "text" : "password"}
+              required
               autoComplete="current-password"
-              defaultValue="preview-only"
               className={`${inputCls} h-11 px-9`}
             />
             <button
@@ -47,27 +80,19 @@ export function LoginForm() {
           </div>
         )}
       </Field>
-      <div className="flex items-center justify-between text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" defaultChecked className="accent-brand-500 size-4" />{" "}
-          Keep me signed in
-        </label>
-        <button type="button" className="text-brand-600 font-medium hover:underline">
-          Forgot password?
-        </button>
-      </div>
-      <Link
-        href="/dashboard"
-        className={buttonStyles(
-          "primary",
-          "shadow-brand-500/25 h-11 w-full text-base shadow-lg",
-        )}
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={busy}
+        className="shadow-brand-500/25 h-11 w-full text-base shadow-lg"
       >
-        Sign in
-      </Link>
-      <p className="text-muted text-center text-xs">
-        Preview build: no real sign-in is performed.
-      </p>
+        {busy ? "Signing in…" : "Sign in"}
+      </Button>
     </form>
   );
 }

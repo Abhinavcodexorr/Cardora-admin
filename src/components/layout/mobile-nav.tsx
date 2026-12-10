@@ -3,6 +3,7 @@
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Drawer } from "@/components/ui/drawer";
+import { Suspense } from "react";
 import { NavLinks } from "./nav-links";
 
 export function MobileNav() {
@@ -23,7 +24,9 @@ export function MobileNav() {
           width="max-w-[300px]"
           onClose={() => setOpen(false)}
         >
-          <NavLinks onNavigate={() => setOpen(false)} />
+          <Suspense>
+            <NavLinks onNavigate={() => setOpen(false)} />
+          </Suspense>
         </Drawer>
       )}
     </>

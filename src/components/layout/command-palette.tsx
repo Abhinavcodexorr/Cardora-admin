@@ -1,29 +1,55 @@
 "use client";
 
-import { CornerDownLeft, Search, User } from "lucide-react";
+import { Car, CornerDownLeft, Search, User } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { navItems } from "@/config/site";
+import { api } from "@/lib/api-client";
+import type { CustomerRecord, VehicleRecord } from "@/types/api";
 import { Portal } from "@/components/ui/portal";
 import { cn } from "@/lib/utils";
 
-export type PaletteCustomer = { id: string; name: string; detail: string };
+type Found = { customers: CustomerRecord[]; vehicles: VehicleRecord[] };
 type Result = {
   key: string;
   label: string;
   hint: string;
   href: Route;
-  group: "Pages" | "Customers";
+  group: "Pages" | "Customers" | "Vehicles";
   icon: React.ElementType;
 };
 
-export function CommandPalette({ customers }: { customers: PaletteCustomer[] }) {
+export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [found, setFound] = useState<Found>({ customers: [], vehicles: [] });
+
+  // Look up customers and vehicles on the server as the user types (short pause first).
+  useEffect(() => {
+    const term = q.trim();
+    if (!open || term.length < 2) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const query = `search=${encodeURIComponent(term)}&limit=5`;
+      try {
+        const [c, v] = await Promise.all([
+          api<{ customers: CustomerRecord[] }>(`customers?${query}`),
+          api<{ vehicles: VehicleRecord[] }>(`vehicles?${query}`),
+        ]);
+        if (!stale) setFound({ customers: c.data.customers, vehicles: v.data.vehicles });
+      } catch {
+        /* pages still work when the lookup fails */
+      }
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [q, open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,21 +83,26 @@ export function CommandPalette({ customers }: { customers: PaletteCustomer[] }) 
       group: "Pages",
       icon: n.icon,
     }));
-    const people: Result[] = customers.map((c) => ({
+    const people: Result[] = found.customers.map((c) => ({
       key: c.id,
-      label: c.name,
-      hint: `${c.id} · ${c.detail}`,
+      label: c.fullName,
+      hint: `${c.customerId} · ${c.mobile}`,
       href: `/customers/${c.id}` as Route,
       group: "Customers",
       icon: User,
     }));
-    const all = [...pages, ...people];
-    return (
-      s
-        ? all.filter((r) => `${r.label} ${r.hint}`.toLowerCase().includes(s))
-        : all.slice(0, 8)
-    ).slice(0, 10);
-  }, [q, customers]);
+    const cars: Result[] = found.vehicles.map((v) => ({
+      key: v.id,
+      label: `${v.year} ${v.make} ${v.model}`,
+      hint: `VIN ${v.vin}`,
+      href: `/vehicles/${v.id}` as Route,
+      group: "Vehicles",
+      icon: Car,
+    }));
+    if (!s) return pages.slice(0, 8);
+    const matchingPages = pages.filter((r) => r.label.toLowerCase().includes(s));
+    return [...matchingPages, ...people, ...cars].slice(0, 12);
+  }, [q, found]);
 
   const close = () => {
     setOpen(false);

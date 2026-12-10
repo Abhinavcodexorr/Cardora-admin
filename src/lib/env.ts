@@ -8,6 +8,8 @@ import { z } from "zod";
  */
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Cardora backend (Express API). The browser never calls it directly: requests go through /api/admin/*.
+  API_BASE_URL: z.url().default("http://65.1.116.194:4100"),
 });
 
 const clientSchema = z.object({
@@ -18,6 +20,7 @@ const merged = serverSchema.extend(clientSchema.shape);
 
 const parsed = merged.safeParse({
   NODE_ENV: process.env.NODE_ENV,
+  API_BASE_URL: process.env.API_BASE_URL,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
 });
 

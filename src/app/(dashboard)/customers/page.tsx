@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/page-header";
 import { CustomersPanel } from "@/features/customers/customers-panel";
-import { listCustomers } from "@/services/customers";
 
 export const metadata: Metadata = { title: "Customers" };
 
-export default async function CustomersPage() {
-  const customers = await listCustomers();
+export default function CustomersPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Customers</h1>
-        <p className="text-muted mt-1 text-sm">
-          Profiles, purchased vehicles and onboarding status. All data is entered by
-          staff.
-        </p>
-      </div>
-      <CustomersPanel customers={customers} />
+      <PageHeader
+        title="Customers"
+        description="Customer profiles and onboarding status. Vehicles and their documents are managed in the Vehicles section."
+      />
+      <CustomersPanel />
     </div>
   );
 }

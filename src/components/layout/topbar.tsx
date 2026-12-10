@@ -1,15 +1,16 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
-import { CommandPalette, type PaletteCustomer } from "./command-palette";
+import { CommandPalette } from "./command-palette";
 import { MobileNav } from "./mobile-nav";
+import { SignOutButton } from "./sign-out-button";
 import { ThemeToggle } from "./theme-toggle";
 
-export function Topbar({ customers }: { customers: PaletteCustomer[] }) {
+export function Topbar() {
   return (
     <header className="border-line bg-surface/75 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur-md lg:px-8">
       <MobileNav />
-      <CommandPalette customers={customers} />
+      <CommandPalette />
       <div className="ml-auto flex items-center gap-1">
         <ThemeToggle />
         <Link
@@ -25,8 +26,9 @@ export function Topbar({ customers }: { customers: PaletteCustomer[] }) {
           aria-label="Profile and settings"
           className="hover:ring-brand-200 rounded-full ring-2 ring-transparent transition"
         >
-          <Avatar name="John Doe" className="size-9" />
+          <Avatar name="Admin" className="size-9" />
         </Link>
+        <SignOutButton />
       </div>
     </header>
   );
