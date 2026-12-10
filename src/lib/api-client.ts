@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Pagination } from "@/types/api";
+import { humanizeMessage } from "./validation";
 
 /** A failed API call. `fieldErrors` maps a field name to its message (for forms). */
 export class ApiRequestError extends Error {
@@ -46,9 +47,11 @@ export async function api<T>(
   }
   if (!body?.success) {
     const fieldErrors: Record<string, string> = {};
-    for (const e of body?.errors ?? []) fieldErrors[e.field] ??= e.message;
+    for (const e of body?.errors ?? []) fieldErrors[e.field] ??= humanizeMessage(e.field, e.message);
     throw new ApiRequestError(
-      body?.message ?? "Something went wrong.",
+      Object.keys(fieldErrors).length > 0
+        ? "Please check the highlighted fields."
+        : (body?.message ?? "Something went wrong. Please try again."),
       res.status,
       body?.code ?? "ERROR",
       fieldErrors,

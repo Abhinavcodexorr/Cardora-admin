@@ -9,7 +9,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorNote } from "@/components/ui/notices";
+import { useFormValidation } from "@/hooks/use-form-validation";
 import { ApiRequestError, api, useApi } from "@/lib/api-client";
+import { vehicleSchema } from "@/lib/validation";
 import type { CustomerRecord, VehicleRecord } from "@/types/api";
 import { VehicleFields, readVehicleForm } from "./vehicle-fields";
 
@@ -26,34 +28,37 @@ export function AddVehicleForm() {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [ownerError, setOwnerError] = useState("");
+  const { errors, setErrors, check, props } = useFormValidation(vehicleSchema);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!owner) return setError("Choose the customer this vehicle belongs to.");
-    setBusy(true);
     setError("");
-    setFieldErrors({});
+    const form = e.currentTarget;
+    const valid = check(form);
+    if (!owner) setOwnerError("Choose the customer this vehicle belongs to.");
+    if (!valid || !owner) return;
+    setBusy(true);
     try {
       const { data } = await api<{ vehicle: VehicleRecord }>(
         `customers/${owner.id}/vehicles`,
         {
           method: "POST",
-          json: readVehicleForm(new FormData(e.currentTarget)),
+          json: readVehicleForm(new FormData(form)),
         },
       );
       router.push(`/vehicles/${data.vehicle.id}` as Route); // next: upload its documents
     } catch (err) {
       if (err instanceof ApiRequestError) {
         setError(err.message);
-        setFieldErrors(err.fieldErrors);
+        setErrors(err.fieldErrors);
       }
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-4xl space-y-6">
+    <form onSubmit={submit} {...props} className="mx-auto max-w-4xl space-y-6">
       <div>
         <Link
           href="/vehicles"
@@ -69,7 +74,7 @@ export function AddVehicleForm() {
       </div>
 
       <Card className="p-6">
-        <h2 className="text-lg font-semibold">Customer</h2>
+        <h2 className="text-lg font-semibold">Customer *</h2>
         {owner ? (
           <div className="border-line mt-3 flex items-center gap-3 rounded-xl border p-3">
             <Avatar name={owner.fullName} />
@@ -92,14 +97,24 @@ export function AddVehicleForm() {
             </button>
           </div>
         ) : (
-          <CustomerPicker onPick={setPicked} />
+          <CustomerPicker
+            onPick={(c) => {
+              setOwnerError("");
+              setPicked(c);
+            }}
+          />
+        )}
+        {ownerError && !owner && (
+          <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+            {ownerError}
+          </p>
         )}
       </Card>
 
       <Card className="p-6">
         <h2 className="mb-4 text-lg font-semibold">Vehicle details</h2>
         {error && <ErrorNote className="mb-4">{error}</ErrorNote>}
-        <VehicleFields errors={fieldErrors} />
+        <VehicleFields errors={errors} />
       </Card>
 
       <div className="flex justify-end gap-3">

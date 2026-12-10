@@ -9,7 +9,9 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, inputCls } from "@/components/ui/field";
 import { ErrorNote } from "@/components/ui/notices";
+import { useFormValidation } from "@/hooks/use-form-validation";
 import { ApiRequestError, api } from "@/lib/api-client";
+import { customerSchema } from "@/lib/validation";
 import type { CustomerRecord } from "@/types/api";
 
 /** Step 1 of the flow: the customer only. The vehicle is added next, in the Vehicles section. */
@@ -17,20 +19,17 @@ export function AddCustomerForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, check, props } = useFormValidation(customerSchema);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
     setError("");
-    setFieldErrors({});
+    const values = check(e.currentTarget);
+    if (!values) return;
+    setBusy(true);
 
-    const form = new FormData(e.currentTarget);
-    const body: Record<string, string> = {};
-    for (const key of ["fullName", "mobile", "email", "address"]) {
-      const value = String(form.get(key) ?? "").trim();
-      if (value) body[key] = value; // empty optional fields are simply not sent
-    }
+    // empty optional fields are simply not sent
+    const body = Object.fromEntries(Object.entries(values).filter(([, v]) => v));
 
     try {
       const { data } = await api<{ customer: CustomerRecord }>("customers", {
@@ -41,27 +40,16 @@ export function AddCustomerForm() {
     } catch (err) {
       if (err instanceof ApiRequestError) {
         setError(err.message);
-        setFieldErrors(err.fieldErrors);
+        setErrors(err.fieldErrors);
       }
       setBusy(false);
     }
   }
 
-  const input = (name: string) => ({
-    id: undefined,
-    name,
-    className: inputCls,
-    "aria-invalid": Boolean(fieldErrors[name]) || undefined,
-  });
-  const err = (name: string) =>
-    fieldErrors[name] && (
-      <p role="alert" className="mt-1 text-xs text-red-600">
-        {fieldErrors[name]}
-      </p>
-    );
+  const input = (name: string) => ({ name, className: inputCls });
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-6">
+    <form onSubmit={submit} {...props} className="mx-auto max-w-3xl space-y-6">
       <div>
         <Link
           href="/customers"
@@ -79,41 +67,32 @@ export function AddCustomerForm() {
       <Card className="p-6">
         {error && <ErrorNote className="mb-4">{error}</ErrorNote>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name *" className="sm:col-span-2">
-            {(id) => (
-              <>
-                <input {...input("fullName")} id={id} required autoComplete="off" />
-                {err("fullName")}
-              </>
-            )}
-          </Field>
-          <Field label="Mobile *" hint="With country code, e.g. +14165550100">
-            {(id) => (
-              <>
-                <input {...input("mobile")} id={id} required type="tel" />
-                {err("mobile")}
-              </>
-            )}
-          </Field>
-          <Field label="Email" hint="Needed before an invitation can be sent.">
-            {(id) => (
-              <>
-                <input {...input("email")} id={id} type="email" />
-                {err("email")}
-              </>
+          <Field label="Full name *" error={errors.fullName} className="sm:col-span-2">
+            {(id, aria) => (
+              <input {...input("fullName")} {...aria} id={id} autoComplete="off" />
             )}
           </Field>
           <Field
+            label="Mobile *"
+            error={errors.mobile}
+            hint="With country code, e.g. +14165550100"
+          >
+            {(id, aria) => <input {...input("mobile")} {...aria} id={id} type="tel" />}
+          </Field>
+          <Field
+            label="Email"
+            error={errors.email}
+            hint="Needed before an invitation can be sent."
+          >
+            {(id, aria) => <input {...input("email")} {...aria} id={id} type="email" />}
+          </Field>
+          <Field
             label="Address"
+            error={errors.address}
             className="sm:col-span-2"
             hint="Needed before an invitation can be sent."
           >
-            {(id) => (
-              <>
-                <input {...input("address")} id={id} autoComplete="off" />
-                {err("address")}
-              </>
-            )}
+            {(id, aria) => <input {...input("address")} {...aria} id={id} autoComplete="off" />}
           </Field>
         </div>
         <p className="text-muted mt-4 text-xs">

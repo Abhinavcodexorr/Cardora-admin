@@ -19,6 +19,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, inputCls } from "@/components/ui/field";
+import { useFormValidation } from "@/hooks/use-form-validation";
+import { cn } from "@/lib/utils";
+import { customerSchema } from "@/lib/validation";
 import { ErrorNote, LoadingBlock } from "@/components/ui/notices";
 import { useToast } from "@/components/ui/toast";
 import { ApiRequestError, api, useApi } from "@/lib/api-client";
@@ -37,7 +40,7 @@ export function CustomerProfile({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, check, props } = useFormValidation(customerSchema);
 
   if (loading && !data) return <LoadingBlock className="h-[28rem]" />;
   if (!data) {
@@ -54,7 +57,7 @@ export function CustomerProfile({ id }: { id: string }) {
   async function run(call: () => Promise<{ message: string }>, then?: () => void) {
     setBusy(true);
     setActionError("");
-    setFieldErrors({});
+    setErrors({});
     try {
       const { message } = await call();
       showToast(message);
@@ -63,7 +66,7 @@ export function CustomerProfile({ id }: { id: string }) {
     } catch (err) {
       if (err instanceof ApiRequestError) {
         setActionError(err.message);
-        setFieldErrors(err.fieldErrors);
+        setErrors(err.fieldErrors);
       }
     } finally {
       setBusy(false);
@@ -72,10 +75,10 @@ export function CustomerProfile({ id }: { id: string }) {
 
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const values = check(e.currentTarget);
+    if (!values) return;
     const changes: Record<string, string> = {};
-    for (const key of ["fullName", "mobile", "email", "address"]) {
-      const value = String(form.get(key) ?? "").trim();
+    for (const [key, value] of Object.entries(values)) {
       if (value && value !== (c[key as keyof CustomerRecord] ?? "")) changes[key] = value;
     }
     if (Object.keys(changes).length === 0) return setEditing(false);
@@ -99,8 +102,6 @@ export function CustomerProfile({ id }: { id: string }) {
   };
 
   const mobileLocked = c.status === "activated" || c.status === "delivery_complete";
-  const err = (name: string) =>
-    fieldErrors[name] && <p className="mt-1 text-xs text-red-600">{fieldErrors[name]}</p>;
 
   return (
     <div className="space-y-6">
@@ -146,67 +147,60 @@ export function CustomerProfile({ id }: { id: string }) {
       {editing && (
         <Card className="p-6">
           <h2 className="text-lg font-semibold">Correct details</h2>
-          <form onSubmit={save} className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" className="sm:col-span-2">
-              {(fid) => (
-                <>
-                  <input
-                    id={fid}
-                    name="fullName"
-                    defaultValue={c.fullName}
-                    className={inputCls}
-                  />
-                  {err("fullName")}
-                </>
+          <form onSubmit={save} {...props} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" error={errors.fullName} className="sm:col-span-2">
+              {(fid, aria) => (
+                <input
+                  {...aria}
+                  id={fid}
+                  name="fullName"
+                  defaultValue={c.fullName}
+                  className={inputCls}
+                />
               )}
             </Field>
             <Field
               label="Mobile"
+              error={errors.mobile}
               hint={
                 mobileLocked
                   ? "Locked: the customer has verified this number."
                   : undefined
               }
             >
-              {(fid) => (
-                <>
-                  <input
-                    id={fid}
-                    name="mobile"
-                    type="tel"
-                    defaultValue={c.mobile}
-                    disabled={mobileLocked}
-                    className={inputCls}
-                  />
-                  {err("mobile")}
-                </>
+              {(fid, aria) => (
+                <input
+                  {...aria}
+                  id={fid}
+                  name="mobile"
+                  type="tel"
+                  defaultValue={c.mobile}
+                  readOnly={mobileLocked}
+                  className={cn(inputCls, mobileLocked && "text-muted bg-zinc-50")}
+                />
               )}
             </Field>
-            <Field label="Email">
-              {(fid) => (
-                <>
-                  <input
-                    id={fid}
-                    name="email"
-                    type="email"
-                    defaultValue={c.email}
-                    className={inputCls}
-                  />
-                  {err("email")}
-                </>
+            <Field label="Email" error={errors.email}>
+              {(fid, aria) => (
+                <input
+                  {...aria}
+                  id={fid}
+                  name="email"
+                  type="email"
+                  defaultValue={c.email}
+                  className={inputCls}
+                />
               )}
             </Field>
-            <Field label="Address" className="sm:col-span-2">
-              {(fid) => (
-                <>
-                  <input
-                    id={fid}
-                    name="address"
-                    defaultValue={c.address}
-                    className={inputCls}
-                  />
-                  {err("address")}
-                </>
+            <Field label="Address" error={errors.address} className="sm:col-span-2">
+              {(fid, aria) => (
+                <input
+                  {...aria}
+                  id={fid}
+                  name="address"
+                  defaultValue={c.address}
+                  className={inputCls}
+                />
               )}
             </Field>
             <div className="sm:col-span-2">

@@ -19,6 +19,8 @@ import {
   type VehicleOwner,
   type VehicleRecord,
 } from "@/types/api";
+import { useFormValidation } from "@/hooks/use-form-validation";
+import { checkFile, vehicleSchema } from "@/lib/validation";
 import { VehicleFields, readVehicleForm } from "./vehicle-fields";
 
 type Detail = { vehicle: VehicleRecord; documents: DocumentRecord[] };
@@ -30,7 +32,8 @@ export function VehicleDetail({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, check, props } = useFormValidation(vehicleSchema);
+  const [fileError, setFileError] = useState("");
 
   if (loading && !data) return <LoadingBlock className="h-[28rem]" />;
   if (!data) {
@@ -48,7 +51,7 @@ export function VehicleDetail({ id }: { id: string }) {
   async function run(call: () => Promise<{ message: string }>, then?: () => void) {
     setBusy(true);
     setActionError("");
-    setFieldErrors({});
+    setErrors({});
     try {
       const { message } = await call();
       showToast(message);
@@ -57,7 +60,7 @@ export function VehicleDetail({ id }: { id: string }) {
     } catch (err) {
       if (err instanceof ApiRequestError) {
         setActionError(err.message);
-        setFieldErrors(err.fieldErrors);
+        setErrors(err.fieldErrors);
       }
     } finally {
       setBusy(false);
@@ -66,6 +69,7 @@ export function VehicleDetail({ id }: { id: string }) {
 
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!check(e.currentTarget)) return;
     const changes = readVehicleForm(new FormData(e.currentTarget), v);
     if (Object.keys(changes).length === 0) return setEditing(false);
     return run(
@@ -80,13 +84,14 @@ export function VehicleDetail({ id }: { id: string }) {
   const upload = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const file = new FormData(form).get("file");
-    if (!(file instanceof File) || file.size === 0)
-      return setActionError("Choose a file to upload.");
+    const problem = checkFile(new FormData(form).get("file"));
+    setFileError(problem ?? "");
+    if (problem) return;
     return run(
       () => api(`${base}/documents`, { method: "POST", form: new FormData(form) }),
       () => {
         form.reset();
+        setFileError("");
         reload();
       },
     );
@@ -157,8 +162,8 @@ export function VehicleDetail({ id }: { id: string }) {
       {editing ? (
         <Card className="p-6">
           <h2 className="mb-4 text-lg font-semibold">Correct details</h2>
-          <form onSubmit={save} className="space-y-4">
-            <VehicleFields vehicle={v} errors={fieldErrors} />
+          <form onSubmit={save} {...props} className="space-y-4">
+            <VehicleFields vehicle={v} errors={errors} />
             <Button type="submit" variant="primary" disabled={busy}>
               {busy ? "Saving…" : "Save changes"}
             </Button>
@@ -206,8 +211,16 @@ export function VehicleDetail({ id }: { id: string }) {
               name="file"
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,.webp"
-              className="border-line bg-surface mt-1.5 block h-10 w-full rounded-xl border px-2 py-1.5 text-sm"
+              onChange={() => setFileError("")}
+              aria-invalid={fileError ? true : undefined}
+              aria-describedby={fileError ? "file-error" : undefined}
+              className="border-line bg-surface mt-1.5 block h-10 w-full rounded-xl border px-2 py-1.5 text-sm aria-[invalid=true]:border-red-400"
             />
+            {fileError && (
+              <span id="file-error" role="alert" className="mt-1 block text-xs font-medium text-red-600">
+                {fileError}
+              </span>
+            )}
           </label>
           <Button type="submit" variant="primary" disabled={busy}>
             <Upload className="size-4" /> Upload

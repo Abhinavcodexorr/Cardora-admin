@@ -48,19 +48,16 @@ export function VehicleFields({
     extra: React.ComponentProps<"input"> = {},
     span = "sm:col-span-2",
   ) => (
-    <Field label={label} className={span}>
-      {(id) => (
-        <>
-          <input
-            id={id}
-            name={name}
-            defaultValue={vehicle?.[name] as string | number | undefined}
-            aria-invalid={Boolean(errors[name]) || undefined}
-            className={inputCls}
-            {...extra}
-          />
-          {errors[name] && <p className="mt-1 text-xs text-red-600">{errors[name]}</p>}
-        </>
+    <Field label={label} error={errors[name]} className={span}>
+      {(id, aria) => (
+        <input
+          {...aria}
+          id={id}
+          name={name}
+          defaultValue={vehicle?.[name] as string | number | undefined}
+          className={inputCls}
+          {...extra}
+        />
       )}
     </Field>
   );
@@ -70,12 +67,12 @@ export function VehicleFields({
       {field(
         "vin",
         "VIN *",
-        { required: true, maxLength: 17, className: `${inputCls} font-mono uppercase` },
+        { maxLength: 17, autoComplete: "off", className: `${inputCls} font-mono uppercase` },
         "sm:col-span-6",
       )}
-      {field("year", "Year *", { required: true, inputMode: "numeric" })}
-      {field("make", "Make *", { required: true })}
-      {field("model", "Model *", { required: true })}
+      {field("year", "Year *", { inputMode: "numeric", maxLength: 4 })}
+      {field("make", "Make *")}
+      {field("model", "Model *")}
       {field("trim", "Trim")}
       {field("stockNumber", "Stock number")}
       {field("odometerAtDelivery", "Odometer at delivery (km)", { inputMode: "numeric" })}
