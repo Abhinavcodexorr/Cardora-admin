@@ -30,7 +30,9 @@ describe("login", () => {
     });
   });
   it("rejects a malformed email", () => {
-    expect(validate(loginSchema, { email: "abc", password: "x" }).errors?.email).toMatch(/valid email/);
+    expect(validate(loginSchema, { email: "abc", password: "x" }).errors?.email).toMatch(
+      /valid email/,
+    );
   });
 });
 
@@ -39,7 +41,10 @@ describe("customer", () => {
     expect(validate(customerSchema, customer).errors).toBeUndefined();
   });
   it("cleans the phone number", () => {
-    const { data } = validate(customerSchema, { ...customer, mobile: " +1 (416) 555-0100 " });
+    const { data } = validate(customerSchema, {
+      ...customer,
+      mobile: " +1 (416) 555-0100 ",
+    });
     expect(data?.mobile).toBe("+14165550100");
   });
   it("gives one clear message per field", () => {
@@ -65,8 +70,12 @@ describe("vehicle", () => {
     expect(data?.vin).toBe("1HGCM82633A004352");
   });
   it("explains what is wrong with a VIN", () => {
-    expect(validate(vehicleSchema, { ...vehicle, vin: "123" }).errors?.vin).toMatch(/exactly 17/);
-    expect(validate(vehicleSchema, { ...vehicle, vin: "1HGCM82633A00435O" }).errors?.vin).toMatch(/never I, O or Q/);
+    expect(validate(vehicleSchema, { ...vehicle, vin: "123" }).errors?.vin).toMatch(
+      /exactly 17/,
+    );
+    expect(
+      validate(vehicleSchema, { ...vehicle, vin: "1HGCM82633A00435O" }).errors?.vin,
+    ).toMatch(/never I, O or Q/);
   });
   it("checks year, odometer and dates", () => {
     const { errors } = validate(vehicleSchema, {
@@ -86,7 +95,8 @@ describe("vehicle", () => {
 });
 
 describe("files", () => {
-  const file = (type: string, size: number) => new File([new Uint8Array(size)], "f", { type });
+  const file = (type: string, size: number) =>
+    new File([new Uint8Array(size)], "f", { type });
   it("accepts a PDF and rejects empty, wrong-type and oversize files", () => {
     expect(checkFile(file("application/pdf", 10))).toBeUndefined();
     expect(checkFile(null)).toMatch(/Choose a file/);
@@ -97,7 +107,9 @@ describe("files", () => {
 
 describe("humanizeMessage", () => {
   it("replaces technical field names with labels", () => {
-    expect(humanizeMessage("fullName", "fullName is required.")).toBe("Full name is required.");
+    expect(humanizeMessage("fullName", "fullName is required.")).toBe(
+      "Full name is required.",
+    );
     expect(humanizeMessage("mobile", "A record with this mobile already exists.")).toBe(
       "A record with this mobile number already exists.",
     );

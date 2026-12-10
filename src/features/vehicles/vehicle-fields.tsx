@@ -67,7 +67,11 @@ export function VehicleFields({
       {field(
         "vin",
         "VIN *",
-        { maxLength: 17, autoComplete: "off", className: `${inputCls} font-mono uppercase` },
+        {
+          maxLength: 17,
+          autoComplete: "off",
+          className: `${inputCls} font-mono uppercase`,
+        },
         "sm:col-span-6",
       )}
       {field("year", "Year *", { inputMode: "numeric", maxLength: 4 })}

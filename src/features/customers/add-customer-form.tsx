@@ -92,7 +92,9 @@ export function AddCustomerForm() {
             className="sm:col-span-2"
             hint="Needed before an invitation can be sent."
           >
-            {(id, aria) => <input {...input("address")} {...aria} id={id} autoComplete="off" />}
+            {(id, aria) => (
+              <input {...input("address")} {...aria} id={id} autoComplete="off" />
+            )}
           </Field>
         </div>
         <p className="text-muted mt-4 text-xs">

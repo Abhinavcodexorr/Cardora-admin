@@ -9,7 +9,9 @@ const nameOf = (target: EventTarget) => ("name" in target ? String(target.name) 
 
 const valuesOf = (form: HTMLFormElement) =>
   Object.fromEntries(
-    [...new FormData(form)].filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    [...new FormData(form)].filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
   );
 
 /**

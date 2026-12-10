@@ -47,7 +47,8 @@ export async function api<T>(
   }
   if (!body?.success) {
     const fieldErrors: Record<string, string> = {};
-    for (const e of body?.errors ?? []) fieldErrors[e.field] ??= humanizeMessage(e.field, e.message);
+    for (const e of body?.errors ?? [])
+      fieldErrors[e.field] ??= humanizeMessage(e.field, e.message);
     throw new ApiRequestError(
       Object.keys(fieldErrors).length > 0
         ? "Please check the highlighted fields."

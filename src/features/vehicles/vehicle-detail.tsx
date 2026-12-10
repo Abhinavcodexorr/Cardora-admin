@@ -46,7 +46,7 @@ export function VehicleDetail({ id }: { id: string }) {
   }
   const { vehicle: v, documents } = data;
   const owner = v.customer as VehicleOwner;
-  const base = `customers/${owner.id}/vehicles/${v.id}`; // every change goes through the owner's URL
+  const base = `vehicles/${v.id}`;
 
   async function run(call: () => Promise<{ message: string }>, then?: () => void) {
     setBusy(true);
@@ -217,7 +217,11 @@ export function VehicleDetail({ id }: { id: string }) {
               className="border-line bg-surface mt-1.5 block h-10 w-full rounded-xl border px-2 py-1.5 text-sm aria-[invalid=true]:border-red-400"
             />
             {fileError && (
-              <span id="file-error" role="alert" className="mt-1 block text-xs font-medium text-red-600">
+              <span
+                id="file-error"
+                role="alert"
+                className="mt-1 block text-xs font-medium text-red-600"
+              >
                 {fileError}
               </span>
             )}

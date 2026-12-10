@@ -40,13 +40,10 @@ export function AddVehicleForm() {
     if (!valid || !owner) return;
     setBusy(true);
     try {
-      const { data } = await api<{ vehicle: VehicleRecord }>(
-        `customers/${owner.id}/vehicles`,
-        {
-          method: "POST",
-          json: readVehicleForm(new FormData(form)),
-        },
-      );
+      const { data } = await api<{ vehicle: VehicleRecord }>("vehicles", {
+        method: "POST",
+        json: { customerId: owner.id, ...readVehicleForm(new FormData(form)) },
+      });
       router.push(`/vehicles/${data.vehicle.id}` as Route); // next: upload its documents
     } catch (err) {
       if (err instanceof ApiRequestError) {
