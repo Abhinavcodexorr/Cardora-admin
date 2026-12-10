@@ -322,7 +322,7 @@ function NextStep({
       return (
         <div className="mt-3 space-y-3">
           <p className="text-muted text-sm">
-            The profile is complete. Send a one-time code by SMS to {c.mobile}.
+            The profile is complete. Send a one-time code by email to {c.email}.
           </p>
           <Button variant="dark" disabled={busy} onClick={() => onAction("invite")}>
             Send invitation
@@ -333,9 +333,9 @@ function NextStep({
       return (
         <div className="mt-3 space-y-3">
           <p className="text-muted text-sm">
-            Invitation sent {formatDate(c.invitedAt)}. The customer activates in the app
-            with the code sent to {c.mobile}. To fix a wrong number, edit it and send
-            again.
+            Invitation sent {formatDate(c.invitedAt)}. The code was emailed to {c.email}.
+            The customer enters it in the app with their mobile number {c.mobile}. To fix
+            a wrong email or number, edit it and send again.
           </p>
           <Button disabled={busy} onClick={() => onAction("resend-invite")}>
             Resend invitation
