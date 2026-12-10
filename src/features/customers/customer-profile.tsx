@@ -19,6 +19,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, inputCls } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFormValidation } from "@/hooks/use-form-validation";
 import { cn } from "@/lib/utils";
 import { customerSchema } from "@/lib/validation";
@@ -37,6 +38,7 @@ export function CustomerProfile({ id }: { id: string }) {
   const router = useRouter();
   const { data, error, loading, reload } = useApi<Detail>(`customers/${id}`);
   const [toast, showToast] = useToast();
+  const [confirmDialog, confirm] = useConfirm();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -93,8 +95,14 @@ export function CustomerProfile({ id }: { id: string }) {
 
   const post = (action: string) =>
     run(() => api(`customers/${id}/${action}`, { method: "POST" }));
-  const remove = () => {
-    if (!confirm(`Delete ${c.fullName}? Their vehicles will be hidden too.`)) return;
+  const remove = async () => {
+    const ok = await confirm({
+      title: `Delete ${c.fullName}?`,
+      message: "Their vehicles will be hidden too. This can't be undone from the admin.",
+      confirmLabel: "Delete customer",
+      tone: "danger",
+    });
+    if (!ok) return;
     return run(
       () => api(`customers/${id}`, { method: "DELETE" }),
       () => router.push("/customers"),
@@ -264,6 +272,7 @@ export function CustomerProfile({ id }: { id: string }) {
         </Card>
       </div>
       {toast}
+      {confirmDialog}
     </div>
   );
 }

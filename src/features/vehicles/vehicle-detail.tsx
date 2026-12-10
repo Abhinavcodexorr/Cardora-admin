@@ -19,6 +19,7 @@ import {
   type VehicleOwner,
   type VehicleRecord,
 } from "@/types/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFormValidation } from "@/hooks/use-form-validation";
 import { checkFile, vehicleSchema } from "@/lib/validation";
 import { VehicleFields, readVehicleForm } from "./vehicle-fields";
@@ -29,6 +30,7 @@ export function VehicleDetail({ id }: { id: string }) {
   const router = useRouter();
   const { data, error, loading, reload } = useApi<Detail>(`vehicles/${id}`);
   const [toast, showToast] = useToast();
+  const [confirmDialog, confirm] = useConfirm();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -97,12 +99,24 @@ export function VehicleDetail({ id }: { id: string }) {
     );
   };
 
-  const removeDocument = (d: DocumentRecord) => {
-    if (!confirm(`Delete ${d.originalName}?`)) return;
+  const removeDocument = async (d: DocumentRecord) => {
+    const ok = await confirm({
+      title: "Delete this document?",
+      message: `${d.originalName} will be removed permanently.`,
+      confirmLabel: "Delete document",
+      tone: "danger",
+    });
+    if (!ok) return;
     return run(() => api(`${base}/documents/${d.id}`, { method: "DELETE" }));
   };
-  const removeVehicle = () => {
-    if (!confirm(`Delete this ${v.year} ${v.make} ${v.model}?`)) return;
+  const removeVehicle = async () => {
+    const ok = await confirm({
+      title: `Delete this ${v.year} ${v.make} ${v.model}?`,
+      message: "It will be removed from the Vehicles list and the customer's profile.",
+      confirmLabel: "Delete vehicle",
+      tone: "danger",
+    });
+    if (!ok) return;
     return run(
       () => api(base, { method: "DELETE" }),
       () => router.push("/vehicles"),
@@ -284,6 +298,7 @@ export function VehicleDetail({ id }: { id: string }) {
         )}
       </Card>
       {toast}
+      {confirmDialog}
     </div>
   );
 }

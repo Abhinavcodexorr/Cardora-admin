@@ -5,6 +5,7 @@ const variants = {
   dark: "bg-inverse text-white hover:bg-inverse-hover",
   outline: "border border-line bg-surface hover:bg-zinc-50",
   ghost: "hover:bg-zinc-100",
+  danger: "bg-red-500 text-white hover:bg-red-700",
 } as const;
 
 export type ButtonVariant = keyof typeof variants;

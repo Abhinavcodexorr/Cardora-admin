@@ -137,7 +137,34 @@ body {
 .animate-fade-in {
   animation: fade-in 0.8s ease-out 0.3s both;
 }
+/* Dialogs */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-pop {
+  animation: pop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.animate-backdrop {
+  animation: backdrop 0.18s ease-out;
+}
+@keyframes backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .animate-pop,
+  .animate-backdrop,
   .animate-fade-up,
   .animate-draw,
   .animate-fade-in,
